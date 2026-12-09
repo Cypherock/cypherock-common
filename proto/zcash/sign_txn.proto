@@ -1,0 +1,175 @@
+syntax = "proto3";
+
+import "error.proto";
+import "common.proto";
+
+package zcash;
+
+/**
+ * Signs the transparent inputs of a Zcash transaction:
+ *   - v5: transparent inputs -> transparent outputs
+ *   - v6: transparent inputs -> transparent outputs + Ironwood (shielded) outputs
+ *
+ * The device rebuilds the ZIP 244 signature digest itself (v6: ZIP 244 with the
+ * Ironwood bundle digest). That digest commits to every input's value and
+ * script_pub_key, so unlike btc no previous transaction is sent.
+ *
+ * Example of a v6 txn with 1 input, 1 transparent output and 1 shielded output
+ *
+ *        Host                         Device
+ *
+ * SignTxnInitiateRequest       =>
+ *                              <= SignTxnConfirmationResponse
+ * SignTxnMetadata              =>
+ *                              <= SignTxnMetadataAccepted
+ *
+ * SignTxnInput                 =>
+ *                              <= SignTxnInputAccepted
+ *
+ * SignTxnOutput                =>
+ *                              <= SignTxnOutputAccepted
+ *
+ * SignTxnShieldedOutput        =>      (v6 only, one per shielded output)
+ *                              <= SignTxnShieldedOutputAccepted
+ *
+ * IronwoodBundleChunk          =>      (v6 only)
+ *                              <= IronwoodBundleChunkAccepted
+ *                              ...
+ * IronwoodBundleChunk          =>
+ *                              <= IronwoodBundleChunkAccepted
+ *
+ * **** Device has all transaction information ****
+ *
+ * SignTxnSignatureRequest      =>      (one per input)
+ *                              <= SignTxnSignatureResponse
+ */
+
+enum SignTxnStatus {
+  SIGN_TXN_STATUS_INIT = 0;
+  SIGN_TXN_STATUS_CONFIRM = 1;
+  SIGN_TXN_STATUS_VERIFY = 2;
+  SIGN_TXN_STATUS_SEED_GENERATED = 3;
+}
+
+message SignTxnInitiateRequest {
+  bytes wallet_id = 1;
+  /*
+   * account: m/44'/133'/0' (testnet: m/44'/1'/0')
+   */
+  repeated uint32 derivation_path = 2;
+}
+
+message SignTxnConfirmationResponse {
+}
+
+message SignTxnMetadata {
+  // 5 or 6; the device derives the header and version group id from it
+  uint32 version = 1;
+  uint32 consensus_branch_id = 2;
+  uint32 lock_time = 3;
+  uint32 expiry_height = 4;
+  uint32 input_count = 5;
+  // transparent outputs
+  uint32 output_count = 6;
+  // v6 only, 0 otherwise
+  uint32 shielded_output_count = 7;
+  // v6 only: size in bytes of the serialized Ironwood bundle, 0 if absent
+  uint32 ironwood_bundle_size = 8;
+  // only SIGHASH_ALL (1) is supported
+  uint32 sighash = 9;
+}
+
+message SignTxnMetadataAccepted {
+}
+
+message SignTxnInput {
+  bytes prev_txn_hash = 1;
+  uint32 prev_output_index = 2;
+  // value and script_pub_key of the coin being spent; committed to by the sighash
+  uint64 value = 3;
+  bytes script_pub_key = 4;
+  uint32 sequence = 5;
+
+  uint32 change_index = 6;
+  uint32 address_index = 7;
+}
+
+message SignTxnInputAccepted {
+}
+
+message SignTxnOutput {
+  uint64 value = 1;
+  bytes script_pub_key = 2;
+
+  bool is_change = 3;
+  // output change address index that should be checked on the HW device
+  optional uint32 changes_index = 4;
+}
+
+message SignTxnOutputAccepted {
+}
+
+/*
+ * One per shielded (Ironwood) output. The bundle itself only holds encrypted
+ * notes; these fields let the device show the recipient and recompute the
+ * note commitment (cmx) of the action at action_index to prove they match.
+ */
+message SignTxnShieldedOutput {
+  // unified address as entered by the user, shown on the device
+  string address = 1;
+  uint64 value = 2;
+  // note randomness (32 bytes)
+  bytes rseed = 3;
+  // index of the action in the Ironwood bundle that carries this note
+  uint32 action_index = 4;
+}
+
+message SignTxnShieldedOutputAccepted {
+}
+
+/*
+ * The serialized Ironwood bundle, exactly as it appears in the v6 transaction
+ * (actions, flags, value balance, anchor, proof, signatures).
+ */
+message IronwoodBundleChunk {
+  common.ChunkPayload chunk_payload = 1;
+}
+
+message IronwoodBundleChunkAccepted {
+  common.ChunkAck chunk_ack = 1;
+}
+
+message SignTxnSignatureRequest {
+  uint32 index = 1;
+}
+
+message SignTxnSignatureResponse {
+  // DER encoded, without the sighash type byte
+  bytes signature = 1;
+}
+
+message SignTxnRequest {
+  oneof request {
+    SignTxnInitiateRequest initiate = 1;
+    SignTxnMetadata meta = 2;
+    SignTxnInput input = 3;
+    SignTxnOutput output = 4;
+    SignTxnSignatureRequest signature = 5;
+    SignTxnShieldedOutput shielded_output = 6;
+    IronwoodBundleChunk ironwood_chunk = 7;
+  }
+}
+
+message SignTxnResponse {
+  oneof response {
+    SignTxnConfirmationResponse confirmation = 1;
+    SignTxnMetadataAccepted meta_accepted = 2;
+    SignTxnInputAccepted input_accepted = 3;
+    SignTxnOutputAccepted output_accepted = 4;
+    SignTxnSignatureResponse signature = 5;
+    SignTxnShieldedOutputAccepted shielded_output_accepted = 6;
+    IronwoodBundleChunkAccepted ironwood_chunk_accepted = 7;
+
+    error.CommonError common_error = 8;
+  }
+}
