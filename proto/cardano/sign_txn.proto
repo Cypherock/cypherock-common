@@ -4,6 +4,7 @@ package cardano;
 
 import "common.proto";
 import "error.proto";
+import "cardano/get_public_key.proto";
 
 enum SignTxnStatus {
   SIGN_TXN_STATUS_INIT = 0;
@@ -16,6 +17,7 @@ message SignTxnInitiateRequest {
   bytes wallet_id = 1;
   repeated uint32 derivation_path = 2;
   uint32 transaction_size = 3;
+  DerivationScheme derivation_scheme = 4;
 }
 
 message SignTxnConfirmationResponse {}

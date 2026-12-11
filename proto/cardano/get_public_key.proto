@@ -12,6 +12,17 @@ enum GetPublicKeysStatus {
   GET_PUBLIC_KEYS_STATUS_VERIFY_PAYMENT = 4;
 }
 
+/*
+ * How the root key is made from the mnemonic (CIP-3)
+ *
+ * LEDGER: from the BIP39 seed, as Ledger and Trezor (Ledger mode) do
+ * ICARUS: from the mnemonic entropy, as Yoroi, Eternl, Lace and Daedalus do
+ */
+enum DerivationScheme {
+  DERIVATION_SCHEME_LEDGER = 0;
+  DERIVATION_SCHEME_ICARUS = 1;
+}
+
 message GetPublicKeysDerivationPath {
   repeated uint32 path = 1;
 }
@@ -28,6 +39,7 @@ message GetPublicKeysIntiateRequest {
    * payment address:  m'/1852'/1815'/account'/0/i
    */
   repeated GetPublicKeysDerivationPath derivation_paths = 2;
+  DerivationScheme derivation_scheme = 3;
 }
 
 message GetPublicKeysResultResponse {
