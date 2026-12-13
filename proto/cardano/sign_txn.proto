@@ -4,6 +4,7 @@ package cardano;
 
 import "common.proto";
 import "error.proto";
+import "cardano/get_public_key.proto";
 
 enum SignTxnStatus {
   SIGN_TXN_STATUS_INIT = 0;
@@ -12,10 +13,42 @@ enum SignTxnStatus {
   SIGN_TXN_STATUS_SEED_GENERATED = 3;
 }
 
+message SignTxnDerivationPath {
+  /*
+   * m/1852'/1815'/account'/chain/index
+   */
+  repeated uint32 path = 1;
+}
+
+message SignTxnChangeOutput {
+  /*
+   * position of the change output in the outputs of the transaction body
+   */
+  uint32 output_index = 1;
+  /*
+   * m/1852'/1815'/account'/chain/index, of the same account as the signing
+   * paths. The output must be the base address of this key and the account's
+   * stake key, the device checks this before signing.
+   */
+  repeated uint32 path = 2;
+}
+
 message SignTxnInitiateRequest {
   bytes wallet_id = 1;
-  repeated uint32 derivation_path = 2;
+  reserved 2;
   uint32 transaction_size = 3;
+  DerivationScheme derivation_scheme = 4;
+  /*
+   * One path per key that signs, usually the addresses of the inputs. The
+   * paths share one account and are not repeated. The device returns one
+   * signature per path, in this order, one per SignTxnSignatureRequest.
+   */
+  repeated SignTxnDerivationPath derivation_paths = 5;
+  /*
+   * The account's own change output, if any. It is not shown to the user.
+   * At most one, and at least one other output has to be present.
+   */
+  SignTxnChangeOutput change = 6;
 }
 
 message SignTxnConfirmationResponse {}
