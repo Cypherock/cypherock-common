@@ -5,12 +5,14 @@ package cardano;
 import "error.proto";
 import "cardano/get_public_key.proto";
 import "cardano/sign_txn.proto";
+import "cardano/get_account_xpubs.proto";
 
 message Query {
   oneof request {
     GetPublicKeysRequest get_public_keys = 1;
     GetPublicKeysRequest get_user_verified_public_key = 2;
     SignTxnRequest sign_txn = 3;
+    GetAccountXpubsRequest get_account_xpubs = 4;
   }
 }
 
@@ -21,5 +23,6 @@ message Result {
     SignTxnResponse sign_txn = 3;
 
     error.CommonError common_error = 4;
+    GetAccountXpubsResponse get_account_xpubs = 5;
   }
 }

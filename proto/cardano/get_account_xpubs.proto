@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package cardano;
+
+import "error.proto";
+import "cardano/get_public_key.proto";
+
+/**
+ * Exports the extended public key (public key and chain code) of CIP-1852
+ * accounts, so the host can derive the payment, change and stake keys of an
+ * account on its own.
+ *
+ *        Host                                 Device
+ * GetAccountXpubsIntiateRequest   =>
+ *                                    <= GetAccountXpubsResultResponse (1-10)
+ * GetAccountXpubsFetchNextRequest =>
+ *                                    <= GetAccountXpubsResultResponse (11-20)
+ * GetAccountXpubsFetchNextRequest =>
+ *                                    <= GetAccountXpubsResultResponse (21-30)
+ */
+
+enum GetAccountXpubsStatus {
+  GET_ACCOUNT_XPUBS_STATUS_INIT = 0;
+  GET_ACCOUNT_XPUBS_STATUS_CONFIRM = 1;
+  GET_ACCOUNT_XPUBS_STATUS_SEED_GENERATED = 2;
+}
+
+message GetAccountXpubsDerivationPath {
+  /*
+   * account: m/1852'/1815'/account'
+   */
+  repeated uint32 path = 1;
+}
+
+message GetAccountXpubsIntiateRequest {
+  bytes wallet_id = 1;
+  repeated GetAccountXpubsDerivationPath derivation_paths = 2;
+  DerivationScheme derivation_scheme = 3;
+}
+
+message AccountXpub {
+  bytes public_key = 1;
+  bytes chain_code = 2;
+}
+
+message GetAccountXpubsResultResponse {
+  repeated AccountXpub xpubs = 1;
+}
+
+message GetAccountXpubsFetchNextRequest {
+}
+
+message GetAccountXpubsRequest {
+  oneof request {
+    GetAccountXpubsIntiateRequest initiate = 1;
+    GetAccountXpubsFetchNextRequest fetch_next = 2;
+  }
+}
+
+message GetAccountXpubsResponse {
+  oneof response {
+    GetAccountXpubsResultResponse result = 1;
+
+    error.CommonError common_error = 2;
+  }
+}
