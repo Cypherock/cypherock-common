@@ -19,8 +19,11 @@ package zcash;
  *        Host                         Device
  *
  * SignTxnInitiateRequest       =>
- *                              <= SignTxnConfirmationResponse
- * SignTxnMetadata              =>
+ *                              <= SignTxnConfirmationResponse (nonce)
+ *
+ * (host asks the server to sign the branch id with this nonce)
+ *
+ * SignTxnMetadata              =>      (with consensus_branch_id_signature)
  *                              <= SignTxnMetadataAccepted
  *
  * SignTxnInput                 =>
@@ -60,6 +63,9 @@ message SignTxnInitiateRequest {
 }
 
 message SignTxnConfirmationResponse {
+  // fresh random value for this signing session; the server signs it together
+  // with the branch id (see SignTxnMetadata.consensus_branch_id_signature)
+  bytes nonce = 1;
 }
 
 message SignTxnMetadata {
@@ -77,6 +83,9 @@ message SignTxnMetadata {
   uint32 ironwood_bundle_size = 8;
   // only SIGHASH_ALL (1) is supported
   uint32 sighash = 9;
+  // server P-256 signature, raw r || s (64 bytes), over
+  // sha256("zec-bid/v1" || consensus_branch_id (4 bytes BE) || nonce)
+  bytes consensus_branch_id_signature = 10;
 }
 
 message SignTxnMetadataAccepted {
