@@ -66,6 +66,9 @@ message SignTxnConfirmationResponse {
   // fresh random value for this signing session; the server signs it together
   // with the branch id (see SignTxnMetadata.consensus_branch_id_signature)
   bytes nonce = 1;
+  // index of the server communication key the device verifies the grant with
+  // (SESSION_KEY_INDEX); the host sends it to the server as serverKeyIndex
+  uint32 key_index = 2;
 }
 
 message SignTxnMetadata {
