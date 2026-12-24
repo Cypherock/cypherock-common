@@ -69,6 +69,11 @@ message SignTypedDataNode {
 message SignTypedDataStruct {
   SignTypedDataNode domain = 1;
   SignTypedDataNode message = 2;
+  // Definitions of the struct types that have no instance in domain or
+  // message (e.g. a type only used by an empty array), so the device can
+  // compute every type hash. Each is a STRUCT node with struct_name set and
+  // one child per field (name and struct_name only, no data).
+  repeated SignTypedDataNode types = 3;
 }
 
 message SignMsgInitiateRequest {
